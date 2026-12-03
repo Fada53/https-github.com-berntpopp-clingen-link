@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 
 import pytest
 import structlog
@@ -41,7 +42,7 @@ def test_json_renderer_emits_static_fields(capsys) -> None:
     logging_config.configure_logging("INFO", "json")
     logger = logging_config.get_server_logger()
     logger.info("hello", foo="bar")
-    out = capsys.readouterr().out.strip().splitlines()[-1]
+    out = capsys.readouterr().err.strip().splitlines()[-1]
     payload = json.loads(out)
     assert payload["service"] == "clingen-link"
     assert payload["version"] == __version__
@@ -55,7 +56,7 @@ def test_console_renderer_human_readable(capsys) -> None:
     logging_config.configure_logging("INFO", "console")
     logger = logging_config.get_server_logger()
     logger.info("readable event")
-    out = capsys.readouterr().out
+    out = capsys.readouterr().err
     assert "readable event" in out
 
 
@@ -64,7 +65,7 @@ def test_correlation_id_merged_via_contextvars(capsys) -> None:
     structlog.contextvars.bind_contextvars(correlation_id="abc-123")
     try:
         logging_config.get_server_logger().info("with-cid")
-        out = capsys.readouterr().out.strip().splitlines()[-1]
+        out = capsys.readouterr().err.strip().splitlines()[-1]
         payload = json.loads(out)
         assert payload["correlation_id"] == "abc-123"
     finally:
@@ -74,6 +75,24 @@ def test_correlation_id_merged_via_contextvars(capsys) -> None:
 def test_default_format_is_json(capsys) -> None:
     logging_config.configure_logging("INFO")
     logging_config.get_server_logger().info("default-format")
-    out = capsys.readouterr().out.strip().splitlines()[-1]
+    out = capsys.readouterr().err.strip().splitlines()[-1]
     # JSON renderer produces a parseable object.
     assert json.loads(out)["event"] == "default-format"
+
+
+def test_logging_routes_to_stderr_not_stdout(capsys) -> None:
+    """Configured stdlib StreamHandler and structlog must write to sys.stderr, not sys.stdout."""
+    logging_config.configure_logging("INFO", "json")
+    stream_handlers = [
+        h for h in logging.getLogger().handlers if isinstance(h, logging.StreamHandler)
+    ]
+    assert stream_handlers
+    assert all(h.stream is sys.stderr for h in stream_handlers)
+    assert all(h.stream is not sys.stdout for h in stream_handlers)
+
+    logging.getLogger("clingen_link.test_stderr").info("stdlib-stderr-check")
+    logging_config.get_server_logger().info("structlog-stderr-check")
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "stdlib-stderr-check" in captured.err
+    assert "structlog-stderr-check" in captured.err

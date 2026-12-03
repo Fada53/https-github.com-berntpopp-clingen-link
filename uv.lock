@@ -291,7 +291,7 @@ wheels = [
 
 [[package]]
 name = "clingen-link"
-version = "5.0.2"
+version = "5.0.3"
 source = { editable = "." }
 dependencies = [
     { name = "asgi-correlation-id" },
