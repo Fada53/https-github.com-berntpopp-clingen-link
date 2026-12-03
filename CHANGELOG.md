@@ -2,6 +2,12 @@
 
 All notable changes to clingen-link are documented here.
 
+## [5.0.3] - 2026-12-03
+
+### Fixed
+
+- Route logging `StreamHandler` output to `sys.stderr` instead of `sys.stdout` to prevent corrupting stdio JSON-RPC MCP streams.
+
 ## [4.0.19] - 2026-11-11
 
 ### Security
