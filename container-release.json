@@ -36,8 +36,8 @@
   },
   "data": {
     "mode": "external-reference",
-    "release_tag": "data-clingen-9a97518362a6acda",
-    "digest": "sha256:e57591c1dbf549b311b8cf8548856929d471c409c3b9ac301892ded6619b23a6",
+    "release_tag": "data-clingen-fe24943e9da0fea2",
+    "digest": "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b",
     "schema_compatibility": ["2"],
     "image_allowlist": [
       "opt/venv/lib/python3.14/site-packages/beartype/_check/cls/hint/data/__init__.py",
@@ -55,7 +55,7 @@
     "profile": "immutable-bundle"
   },
   "smoke_environment": [
-    "CLINGEN_LINK_DATA_BUNDLE_SHA256=51e21bbb4449b890f200be95b50fefdbf1257325a89cbda29b7a804e7f12f65f"
+    "CLINGEN_LINK_DATA_BUNDLE_SHA256=bcbd6a7e1f0c2b2d0e54221db0533836eacb260091be2f29c3254e32411c2066"
   ],
   "preparation": "docker/ci-prepare-smoke.sh"
 }

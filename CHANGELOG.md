@@ -11,6 +11,20 @@ All notable changes to clingen-link are documented here.
 
 ## [Unreleased]
 
+## [5.0.2] - 2026-12-03
+
+### Data
+
+- Pin the refreshed immutable snapshot `data-clingen-fe24943e9da0fea2`: validity 3,741,
+  dosage 2,057, ERepo 14,052, actionability 183, and CSpec 130 records. Align runtime
+  identity, compressed bundle, and expanded-tree pins across application defaults, all
+  Compose overlays, release smoke, and configuration docs. Snapshot schema remains 2.0.0.
+
+### Changed
+
+- Performance and hardening: stat-cached `/health` runtime identity checks, FTS subquery
+  optimization, lifespan store close, and CI & Docker hardening.
+
 ## [5.0.1] - 2026-11-26
 
 ### Fixed

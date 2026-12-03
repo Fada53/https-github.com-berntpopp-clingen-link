@@ -29,8 +29,8 @@ atomically selects a versioned snapshot; the server mounts it read-only
 | `CLINGEN_LINK_DATA_BUNDLE_PATH` | *required* | Reviewed pre-seeded `.zst` bundle path. Used **only** by the init service. |
 | `CLINGEN_LINK_DATA_BUNDLE_SHA256` | *required* | Exact compressed-bundle SHA-256. |
 | `CLINGEN_LINK_DATA_EXPANDED_SHA256` | *required* | Canonical expanded-tree SHA-256. |
-| `CLINGEN_LINK_DATA_RELEASE_TAG` | `data-clingen-9a97518362a6acda` | Immutable data-release tag written into the canonical runtime identity manifest. Mutable names such as `latest` are rejected. |
-| `CLINGEN_LINK_DATA_IDENTITY_DIGEST` | `sha256:e57591c1dbf549b311b8cf8548856929d471c409c3b9ac301892ded6619b23a6` | Expected SHA-256 of the canonical runtime identity manifest. This is distinct from the compressed-bundle and expanded-tree digests. |
+| `CLINGEN_LINK_DATA_RELEASE_TAG` | `data-clingen-fe24943e9da0fea2` | Immutable data-release tag written into the canonical runtime identity manifest. Mutable names such as `latest` are rejected. |
+| `CLINGEN_LINK_DATA_IDENTITY_DIGEST` | `sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b` | Expected SHA-256 of the canonical runtime identity manifest. This is distinct from the compressed-bundle and expanded-tree digests. |
 | `CLINGEN_LINK_DATA_SCHEMA_VERSION` | `2.0.0` | Exact expected snapshot schema version. |
 | `CLINGEN_LINK_DATA_SCHEMA_MINIMUM` | `2.0.0` | Lower bound of the compatible schema range. |
 | `CLINGEN_LINK_DATA_SCHEMA_MAXIMUM` | `2.0.0` | Upper bound of the compatible schema range. |

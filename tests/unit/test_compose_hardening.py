@@ -18,10 +18,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCKER = ROOT / "docker"
-DATA_RELEASE_TAG = "data-clingen-9a97518362a6acda"
-DATA_IDENTITY_DIGEST = "sha256:e57591c1dbf549b311b8cf8548856929d471c409c3b9ac301892ded6619b23a6"
+DATA_RELEASE_TAG = "data-clingen-fe24943e9da0fea2"
+DATA_IDENTITY_DIGEST = "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b"
 RUNTIME_DATA_IDENTITY_DIGEST = (
-    "sha256:e57591c1dbf549b311b8cf8548856929d471c409c3b9ac301892ded6619b23a6"
+    "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b"
 )
 # genefoundry-router v0.10.4: adds `data.schema_compatibility` to the release config models
 # (the first revision whose `_container-release.yml` accepts it); still runs

@@ -7,8 +7,8 @@ from pydantic import ValidationError
 
 from clingen_link.config import ServerConfig, Settings, settings
 
-_DATA_RELEASE_TAG = "data-clingen-9a97518362a6acda"
-_DATA_IDENTITY_DIGEST = "sha256:e57591c1dbf549b311b8cf8548856929d471c409c3b9ac301892ded6619b23a6"
+_DATA_RELEASE_TAG = "data-clingen-fe24943e9da0fea2"
+_DATA_IDENTITY_DIGEST = "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b"
 
 
 def test_defaults_present() -> None:
