@@ -170,25 +170,25 @@ def search_cspec(
     match = fts_match(text)
     if match is None:
         return [], 0
-    ids = [
-        int(r[0])
-        for r in conn.execute(
-            "SELECT rowid FROM cspec_fts WHERE cspec_fts MATCH ?", (match,)
-        ).fetchall()
-    ]
-    if not ids:
+    total = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM cspec_search_doc "
+            "WHERE rowid IN (SELECT rowid FROM cspec_fts WHERE cspec_fts MATCH ?)",
+            (match,),
+        ).fetchone()[0]
+    )
+    if total == 0:
         return [], 0
-    placeholders = ",".join("?" * len(ids))
-    total = len(ids)
     pg: Page = paginate(page, size)
     # LEFT JOIN the criterion so a criterion hit carries its ACMG/AMP `code` (+ `rule_set_id`):
     # get_cspec_criterion is now addressed by (gn_id, code), so a hit that could only offer the
     # internal criteria_id could not build a valid follow-up call (issue #46, next_commands).
     sql = (
-        "SELECT d.rowid, d.entity_type, d.gn_id, d.criteria_id, d.file_uuid, "  # noqa: S608
+        "SELECT d.rowid, d.entity_type, d.gn_id, d.criteria_id, d.file_uuid, "
         "c.code, c.rule_set_id "
-        f"FROM cspec_search_doc d LEFT JOIN cspec_criteria c ON c.criteria_id = d.criteria_id "
-        f"WHERE d.rowid IN ({placeholders}) ORDER BY d.rowid LIMIT ? OFFSET ?"
+        "FROM cspec_search_doc d LEFT JOIN cspec_criteria c ON c.criteria_id = d.criteria_id "
+        "WHERE d.rowid IN (SELECT rowid FROM cspec_fts WHERE cspec_fts MATCH ?) "
+        "ORDER BY d.rowid LIMIT ? OFFSET ?"
     )
-    rows = _rows(conn, sql, (*ids, pg.size, pg.offset))
+    rows = _rows(conn, sql, (match, pg.size, pg.offset))
     return [dict(r) for r in rows], total

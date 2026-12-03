@@ -8,6 +8,7 @@ import json
 import os
 import re
 import stat
+import threading
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 from typing import cast
@@ -19,6 +20,9 @@ _INPUT_KEYS = frozenset({"path", "size_bytes", "sha256"})
 _RELEASE_TAG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _MUTABLE_RELEASE_TAGS = frozenset({"latest", "main", "master", "head", "stable", "current"})
 _SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+_SHA256_STAT_CACHE: dict[tuple[str, int, int, int, int, int], tuple[int, str]] = {}
+_SHA256_STAT_CACHE_LOCK = threading.Lock()
+_SHA256_STAT_CACHE_MAX = 64
 
 
 class RuntimeDataIdentityError(ValueError):
@@ -242,13 +246,37 @@ def _discover_regular_files(root: Path) -> set[str]:
     return discovered
 
 
+def _stat_key(path: Path, relative: PurePosixPath) -> tuple[str, int, int, int, int, int]:
+    try:
+        st = path.stat()
+    except OSError as exc:
+        raise RuntimeDataIdentityError(f"input file is unreadable: {relative.as_posix()}") from exc
+    return (str(path), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+def _verified_file_digest(path: Path, relative: PurePosixPath) -> tuple[int, str]:
+    key = _stat_key(path, relative)
+    with _SHA256_STAT_CACHE_LOCK:
+        cached = _SHA256_STAT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    actual = _build_file_entry(path, relative)
+    result = (cast(int, actual["size_bytes"]), cast(str, actual["sha256"]))
+    if _stat_key(path, relative) == key:
+        with _SHA256_STAT_CACHE_LOCK:
+            if len(_SHA256_STAT_CACHE) >= _SHA256_STAT_CACHE_MAX:
+                _SHA256_STAT_CACHE.clear()
+            _SHA256_STAT_CACHE[key] = result
+    return result
+
+
 def _verify_file_entries(root: Path, validated: Sequence[tuple[PurePosixPath, int, str]]) -> None:
     for relative, expected_size, expected_digest in validated:
         path = _regular_file(root, relative)
-        actual = _build_file_entry(path, relative)
-        if actual["size_bytes"] != expected_size:
+        size_bytes, digest = _verified_file_digest(path, relative)
+        if size_bytes != expected_size:
             raise RuntimeDataIdentityError(f"size_bytes mismatch for input: {relative.as_posix()}")
-        if actual["sha256"] != expected_digest:
+        if digest != expected_digest:
             raise RuntimeDataIdentityError(f"sha256 mismatch for input: {relative.as_posix()}")
 
 

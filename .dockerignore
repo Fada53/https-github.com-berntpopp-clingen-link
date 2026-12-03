@@ -16,6 +16,10 @@ docs
 htmlcov
 coverage.xml
 data
+datasets/
+corpus/
+output/
+outputs/
 clingen_link/data/*
 !clingen_link/data/svi_guidance.json
 *.sqlite

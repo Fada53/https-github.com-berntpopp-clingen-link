@@ -32,13 +32,46 @@ from clingen_link.store.db import (
     materialize_bundle,
 )
 
-_RUNTIME_HELPER_SHA256 = "61846310051968583b6c236824cec5c9b585e82170a62fe55fd92f3c70cfc7f1"
+_RUNTIME_HELPER_SHA256 = "491b7ebae2ebc5828a8156eebe45202c37a690344f0f1c21b19996ba70f4a33b"
 _DATA_RELEASE_TAG = "data-clingen-2026-07-16"
 
 
 def test_runtime_data_identity_helper_matches_router_pin() -> None:
     helper = Path(__file__).resolve().parents[3] / "clingen_link" / "runtime_data_identity.py"
     assert hashlib.sha256(helper.read_bytes()).hexdigest() == _RUNTIME_HELPER_SHA256
+
+
+def test_runtime_identity_stat_cache_uses_dev_ctime_and_restats_after_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pathlib import PurePosixPath
+
+    import clingen_link.runtime_data_identity as rdi
+
+    rdi._SHA256_STAT_CACHE.clear()
+    sample = tmp_path / "clingen.sqlite"
+    sample.write_bytes(b"clingen-bytes")
+    rel = PurePosixPath("clingen.sqlite")
+
+    rdi._verified_file_digest(sample, rel)
+    assert len(rdi._SHA256_STAT_CACHE) == 1
+    (key,) = tuple(rdi._SHA256_STAT_CACHE.keys())
+    st = sample.stat()
+    assert key == (str(sample), st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+    rdi._SHA256_STAT_CACHE.clear()
+    real_build = rdi._build_file_entry
+
+    def mutating_build(path: Path, relative: PurePosixPath) -> dict[str, object]:
+        entry = real_build(path, relative)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(path.read_bytes())
+        tmp.replace(path)
+        return entry
+
+    monkeypatch.setattr(rdi, "_build_file_entry", mutating_build)
+    rdi._verified_file_digest(sample, rel)
+    assert not rdi._SHA256_STAT_CACHE
 
 
 def _write_sidecar(bundle: Path, digest: str) -> Path:

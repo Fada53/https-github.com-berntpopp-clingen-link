@@ -109,11 +109,11 @@ def search_validity(
     where: list[str] = []
     params: list[Any] = []
     if text:
-        ids = _fts_rowids(conn, "validity_fts", text)
-        if not ids:
+        match = fts_match(text)
+        if match is None:
             return [], 0
-        where.append(f"rowid IN ({','.join('?' * len(ids))})")
-        params.extend(ids)
+        where.append("rowid IN (SELECT rowid FROM validity_fts WHERE validity_fts MATCH ?)")
+        params.append(match)
     if mondo:
         where.append("mondo = ?")
         params.append(mondo)
@@ -162,11 +162,11 @@ def search_dosage(
         where.append("cytoband LIKE ?")
         params.append(f"{text.strip()}%")
     elif text:
-        ids = _fts_rowids(conn, "dosage_fts", text)
-        if not ids:
+        match = fts_match(text)
+        if match is None:
             return [], 0
-        where.append(f"rowid IN ({','.join('?' * len(ids))})")
-        params.extend(ids)
+        where.append("rowid IN (SELECT rowid FROM dosage_fts WHERE dosage_fts MATCH ?)")
+        params.append(match)
     if isca_id:
         where.append("isca_id = ?")
         params.append(isca_id)
@@ -198,15 +198,15 @@ def actionability_for_gene(conn: sqlite3.Connection, symbol: str) -> list[dict[s
     The FTS ``gene`` column indexes the space-joined gene symbols, so an exact
     token match finds every curation that lists the gene.
     """
-    ids = _fts_rowids(conn, "actionability_fts", f'gene:"{symbol}"')
-    if not ids:
+    match = fts_match(f'gene:"{symbol}"')
+    if match is None:
         return []
-    placeholders = ",".join("?" * len(ids))
     sql = (
         f"SELECT {_ACTIONABILITY_COLS} FROM actionability "  # noqa: S608 - fixed cols
-        f"WHERE rowid IN ({placeholders}) ORDER BY disease"
+        "WHERE rowid IN (SELECT rowid FROM actionability_fts WHERE actionability_fts MATCH ?) "
+        "ORDER BY disease"
     )
-    return [_decode(r, _ACTIONABILITY_JSON) for r in _rows(conn, sql, tuple(ids))]
+    return [_decode(r, _ACTIONABILITY_JSON) for r in _rows(conn, sql, (match,))]
 
 
 def search_actionability(
@@ -229,11 +229,13 @@ def search_actionability(
     params: list[Any] = []
     fts_query = text or (f'gene:"{gene}"' if gene else None)
     if fts_query:
-        ids = _fts_rowids(conn, "actionability_fts", fts_query)
-        if not ids:
+        match = fts_match(fts_query)
+        if match is None:
             return [], 0
-        where.append(f"rowid IN ({','.join('?' * len(ids))})")
-        params.extend(ids)
+        where.append(
+            "rowid IN (SELECT rowid FROM actionability_fts WHERE actionability_fts MATCH ?)"
+        )
+        params.append(match)
     if status:
         where.append("(adult_status = ? OR pediatric_status = ?)")
         params.extend([status, status])
@@ -292,15 +294,14 @@ def erepo_by_clinvar_id(
 
 def erepo_by_hgvs(conn: sqlite3.Connection, hgvs: str) -> dict[str, Any] | None:
     """Return the first ERepo interpretation listing ``hgvs`` in its HGVS set."""
-    ids = _fts_rowids(conn, "erepo_fts", f'hgvs:"{hgvs}"')
-    if not ids:
+    match = fts_match(f'hgvs:"{hgvs}"')
+    if match is None:
         return None
-    placeholders = ",".join("?" * len(ids))
     sql = (
         f"SELECT {_EREPO_COLS} FROM erepo "  # noqa: S608 - fixed cols
-        f"WHERE rowid IN ({placeholders})"
+        "WHERE rowid IN (SELECT rowid FROM erepo_fts WHERE erepo_fts MATCH ?)"
     )
-    for row in _rows(conn, sql, tuple(ids)):
+    for row in _rows(conn, sql, (match,)):
         decoded = _decode(row, _EREPO_JSON)
         if hgvs in decoded.get("hgvs", []):
             return decoded
@@ -322,11 +323,11 @@ def search_erepo(
     where: list[str] = []
     params: list[Any] = []
     if text:
-        ids = _fts_rowids(conn, "erepo_fts", text)
-        if not ids:
+        match = fts_match(text)
+        if match is None:
             return [], 0
-        where.append(f"rowid IN ({','.join('?' * len(ids))})")
-        params.extend(ids)
+        where.append("rowid IN (SELECT rowid FROM erepo_fts WHERE erepo_fts MATCH ?)")
+        params.append(match)
     if gene:
         where.append("gene = ?")
         params.append(gene)
@@ -365,7 +366,16 @@ def gene_summary_counts(conn: sqlite3.Connection, symbol: str) -> dict[str, Any]
     out = dict(gene)
     out["validity_count"] = _count(conn, "SELECT COUNT(*) FROM validity WHERE symbol = ?", symbol)
     out["dosage_count"] = _count(conn, "SELECT COUNT(*) FROM dosage WHERE symbol = ?", symbol)
-    out["actionability_count"] = len(_fts_rowids(conn, "actionability_fts", f'gene:"{symbol}"'))
+    act_match = fts_match(f'gene:"{symbol}"')
+    out["actionability_count"] = (
+        _count(
+            conn,
+            "SELECT COUNT(*) FROM actionability_fts WHERE actionability_fts MATCH ?",
+            act_match,
+        )
+        if act_match is not None
+        else 0
+    )
     out["erepo_count"] = _count(conn, "SELECT COUNT(*) FROM erepo WHERE gene = ?", symbol)
     return out
 
@@ -435,15 +445,15 @@ def expert_panels(
 ) -> list[dict[str, Any]]:
     """Return expert-panel (GCEP/VCEP) rows, optionally filtered by label text."""
     if query:
-        ids = _fts_rowids(conn, "expert_panel_fts", query)
-        if not ids:
+        match = fts_match(query)
+        if match is None:
             return []
-        placeholders = ",".join("?" * len(ids))
         sql = (
-            "SELECT affiliate_id, label, total_curations FROM expert_panel "  # noqa: S608
-            f"WHERE rowid IN ({placeholders}) ORDER BY total_curations DESC LIMIT ?"
+            "SELECT affiliate_id, label, total_curations FROM expert_panel "
+            "WHERE rowid IN (SELECT rowid FROM expert_panel_fts WHERE expert_panel_fts MATCH ?) "
+            "ORDER BY total_curations DESC LIMIT ?"
         )
-        return [dict(r) for r in _rows(conn, sql, (*ids, limit))]
+        return [dict(r) for r in _rows(conn, sql, (match, limit))]
     return [
         dict(r)
         for r in conn.execute(
@@ -479,7 +489,11 @@ def value_exists(
     bound as a parameter.
     """
     if match == "fts":
-        return bool(_fts_rowids(conn, table, value))
+        fts = fts_match(value)
+        if fts is None:
+            return False
+        sql = f"SELECT 1 FROM {table} WHERE {table} MATCH ? LIMIT 1"  # noqa: S608 - internal identifiers
+        return conn.execute(sql, (fts,)).fetchone() is not None
     if match == "like":
         clause, param = f"{column} LIKE ?", f"%{value}%"
     elif match == "prefix":
@@ -502,15 +516,6 @@ def distinct_values(conn: sqlite3.Connection, table: str, columns: tuple[str, ..
         sql = f"SELECT DISTINCT {column} FROM {table} WHERE {column} IS NOT NULL"  # noqa: S608
         found.update(str(row[0]) for row in conn.execute(sql).fetchall() if str(row[0]))
     return found
-
-
-def _fts_rowids(conn: sqlite3.Connection, table: str, text: str) -> list[int]:
-    """Return rowids matching an FTS5 query, escaping bare user text safely."""
-    match = fts_match(text)
-    if match is None:
-        return []
-    sql = f"SELECT rowid FROM {table} WHERE {table} MATCH ?"  # noqa: S608 - table is internal const
-    return [int(r[0]) for r in conn.execute(sql, (match,)).fetchall()]
 
 
 def _paged(

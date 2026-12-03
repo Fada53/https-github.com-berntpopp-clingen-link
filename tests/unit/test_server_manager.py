@@ -341,13 +341,15 @@ async def test_health_attests_the_store_bound_version_until_process_restart(
         async with app.router.lifespan_context(app):
             assert app.state.clingen_services is services_a
             response = await health_route.endpoint()
+            with services_a.store.connection() as connection:
+                assert (
+                    connection.execute("SELECT marker FROM selected_version").fetchone()[0] == "a"
+                )
 
         assert response.status_code == 503
         body = __import__("json").loads(bytes(response.body))
         assert body["status"] == "degraded"
         assert "release_identity" not in body
-        with services_a.store.connection() as connection:
-            assert connection.execute("SELECT marker FROM selected_version").fetchone()[0] == "a"
 
         services_b = ClingenServices.from_snapshot(
             tmp_path / "current" / "clingen.sqlite", data_root=tmp_path
@@ -425,3 +427,29 @@ async def test_tool_calls_fail_closed_without_a_snapshot(
     async with manager.app.router.lifespan_context(manager.app):
         with pytest.raises(SnapshotUnavailableError):
             manager._service_factory()
+
+
+async def test_lifespan_closes_services_on_shutdown(injected_services: ClingenServices) -> None:
+    manager = _manager()
+    app = await manager._create_fastapi_app(ServerConfig(transport="unified"))
+
+    async with app.router.lifespan_context(app):
+        assert app.state.clingen_services is injected_services
+        assert not injected_services.store._closed
+
+    assert injected_services.store._closed
+    assert app.state.clingen_services is None
+
+
+def test_envelope_pagination_includes_next_cursor() -> None:
+    from clingen_link.mcp.envelope import pagination
+
+    block = pagination(total=10, page=1, size=5, shown=5)
+    assert block == {
+        "total_count": 10,
+        "page": 1,
+        "size": 5,
+        "returned": 5,
+        "has_more": True,
+        "next_cursor": None,
+    }

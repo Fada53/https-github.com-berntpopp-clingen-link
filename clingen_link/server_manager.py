@@ -105,6 +105,10 @@ class UnifiedServerManager:
                 yield
             finally:
                 self.logger.info("Shutting down host application...")
+                services = getattr(app.state, "clingen_services", None)
+                if services is not None:
+                    await services.aclose()
+                    app.state.clingen_services = None
 
         app = FastAPI(
             title="clingen-link MCP Host",

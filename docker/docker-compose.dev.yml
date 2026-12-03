@@ -25,7 +25,6 @@ services:
       - ../pyproject.toml:/home/app/web/pyproject.toml:ro
       - ../README.md:/home/app/web/README.md:ro
     command: ["clingen-link", "serve", "--transport", "unified", "--host", "0.0.0.0", "--port", "8000", "--log-level", "DEBUG", "--dev"]
-    user: root
     working_dir: /home/app/web
     restart: unless-stopped
     networks:

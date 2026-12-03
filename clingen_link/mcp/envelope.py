@@ -64,6 +64,7 @@ def pagination(*, total: int, page: int, size: int, shown: int) -> dict[str, Any
         "size": size,
         "returned": shown,
         "has_more": (page - 1) * size + shown < total,
+        "next_cursor": None,
     }
 
 

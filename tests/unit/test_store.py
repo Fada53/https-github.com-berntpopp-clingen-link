@@ -191,3 +191,68 @@ class TestThreadSafety:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(lambda _: store.resolve_gene("AARS1"), range(32)))
         assert results == ["AARS1"] * 32
+
+
+class TestHealthCaching:
+    """Stat-cached SHA-256 verification and cached Store.data_identity."""
+
+    def test_verify_runtime_identity_stat_cache_avoids_rehash_and_invalidates_on_change(
+        self, test_snapshot_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import clingen_link.runtime_data_identity as rdi
+
+        version = _write_version(tmp_path, "v1", test_snapshot_path, "A")
+        calls = 0
+        real_build = rdi._build_file_entry
+
+        def counting_build(path: Path, relative: object) -> dict[str, object]:
+            nonlocal calls
+            calls += 1
+            return real_build(path, relative)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(rdi, "_build_file_entry", counting_build)
+        first = rdi.verify_runtime_identity(version)
+        assert calls == 1  # second pass inside verify_runtime_identity hits the stat cache
+        second = rdi.verify_runtime_identity(version)
+        assert second == first
+        assert calls == 1  # subsequent /health probe performs zero rehashing
+
+        # Mutating the file changes mtime_ns/size -> busts cache and detects corruption.
+        snapshot = version / "clingen.sqlite"
+        data = bytearray(snapshot.read_bytes())
+        data[len(data) // 2] ^= 0xFF
+        snapshot.write_bytes(data)
+        with pytest.raises(rdi.RuntimeDataIdentityError, match="sha256"):
+            rdi.verify_runtime_identity(version)
+        assert calls == 2
+
+    def test_store_caches_data_identity_at_init(
+        self, test_snapshot_path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import json
+
+        import clingen_link.store.db as db_mod
+
+        version = tmp_path / "cached"
+        version.mkdir()
+        snapshot = version / "clingen.sqlite"
+        shutil.copyfile(test_snapshot_path, snapshot)
+        expanded = db_mod.canonical_expanded_digest(snapshot, member_name="clingen.sqlite")
+        (version / "identity.json").write_text(
+            json.dumps({"mode": "external-reference", "expanded_tree_sha256": expanded}),
+            encoding="utf-8",
+        )
+        hash_calls = 0
+        real_digest = db_mod.canonical_expanded_digest
+
+        def counting_digest(path: Path, *, member_name: str) -> str:
+            nonlocal hash_calls
+            hash_calls += 1
+            return real_digest(path, member_name=member_name)
+
+        monkeypatch.setattr(db_mod, "canonical_expanded_digest", counting_digest)
+        with Store(snapshot) as s:
+            assert hash_calls == 1
+            assert s.data_identity["expanded_tree_sha256"] == expanded
+            assert s.data_identity["expanded_tree_sha256"] == expanded
+            assert hash_calls == 1

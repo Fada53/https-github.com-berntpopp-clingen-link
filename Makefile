@@ -1,4 +1,4 @@
-.PHONY: help install lock upgrade sync format format-check lint lint-ci lint-fix lint-loc lint-readme typecheck typecheck-fast typecheck-stop typecheck-fresh test test-fast test-unit test-contract-truth test-integration test-cov test-all check ci-local precommit clean dev dev-data run-dev run-prod vendor-check docker-build docker-up docker-down docker-logs docker-prod-config docker-npm-config
+.PHONY: help install lock upgrade sync format format-check lint lint-ci lint-fix lint-loc lint-readme lint-all typecheck typecheck-fast typecheck-stop typecheck-fresh test test-fast test-unit test-contract-truth test-integration test-cov test-all check ci-local precommit clean dev dev-data run-dev run-prod vendor-check docker-build docker-up docker-down docker-logs docker-prod-config docker-npm-config
 
 .DEFAULT_GOAL := help
 
@@ -92,6 +92,8 @@ test-cov: ## Run unit tests with coverage
 test-all: test-cov ## Alias for full test run with coverage
 
 check: format lint ## Format and lint
+
+lint-all: format-check lint-ci lint-loc lint-readme typecheck-fast ## Run all non-pytest static checks
 
 ci-local: format-check lint-ci lint-loc lint-readme typecheck-fast test-fast test-contract-truth ## Run fast local CI-equivalent checks
 

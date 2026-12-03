@@ -30,7 +30,7 @@ import stat
 import threading
 from collections import deque
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -143,7 +143,7 @@ def _decompress_capped(bundle: Path, dest: Path, *, max_bytes: int) -> None:
 def _verify_schema(path: Path, expected: str) -> None:
     try:
         uri = f"file:{path.resolve()}?mode=ro&immutable=1"
-        with sqlite3.connect(uri, uri=True) as conn:
+        with closing(sqlite3.connect(uri, uri=True)) as conn:
             rows = conn.execute("SELECT DISTINCT snapshot_version FROM meta").fetchall()
     except sqlite3.Error as exc:
         raise SnapshotUnavailableError(f"ClinGen snapshot schema probe failed: {exc}") from exc
@@ -362,10 +362,14 @@ class Store:
                 f"ClinGen snapshot at {self._db_path} is unreadable: {exc}. {_REFRESH_HINT}"
             ) from exc
         self._pool.append(probe)
+        try:
+            self._data_identity: dict[str, Any] = self._load_data_identity()
+        except Exception:
+            self.close()
+            raise
 
-    @property
-    def data_identity(self) -> dict[str, Any]:
-        """Return the materializer-written identity beside the selected database."""
+    def _load_data_identity(self) -> dict[str, Any]:
+        """Compute and verify the materializer-written identity beside the selected database."""
         identity_path = self._db_path.with_name("identity.json")
         if not identity_path.is_file():
             return {"mode": "test-fixture", "schema_version": self._schema_version()}
@@ -375,6 +379,11 @@ class Store:
         if expected != canonical_expanded_digest(self._db_path, member_name="clingen.sqlite"):
             raise SnapshotUnavailableError("selected ClinGen expanded-tree identity is invalid")
         return identity
+
+    @property
+    def data_identity(self) -> dict[str, Any]:
+        """Return the cached materializer-written identity beside the selected database."""
+        return dict(self._data_identity)
 
     @property
     def materialized_root(self) -> Path:
