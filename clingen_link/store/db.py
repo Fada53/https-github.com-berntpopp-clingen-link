@@ -464,6 +464,10 @@ class Store:
         uri = f"file:{self._db_path}?mode=ro&immutable=1"
         conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA query_only = ON")
+        conn.execute("PRAGMA temp_store = MEMORY")
+        conn.execute("PRAGMA cache_size = -4000")
+        conn.execute("PRAGMA mmap_size = 67108864")
         return conn
 
     @contextmanager

@@ -17,6 +17,12 @@ All notable changes to clingen-link are documented here.
 
 ## [Unreleased]
 
+## [5.0.4] - 2026-12-03
+
+### Changed
+
+- Adopt `genefoundry-core` v0.2.0: apply read-only SQLite performance PRAGMAs (`query_only`, `temp_store=MEMORY`, `cache_size`, 64 MiB `mmap_size`), build-time `finalize_readonly_db()` (`ANALYZE` + `PRAGMA optimize`), and `DataVersionHeaderMiddleware` (`X-GF-Data-Version`).
+
 ## [5.0.2] - 2026-12-03
 
 ### Data

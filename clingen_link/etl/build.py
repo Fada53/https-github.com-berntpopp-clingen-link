@@ -498,7 +498,9 @@ def build_snapshot(out_path: str | Path, sources: Sources, fetched_at: str) -> d
                 conn.execute(pragma)
             schema.create_schema(conn)
             counts = populate(conn, sources, fetched_at)
-            conn.execute("PRAGMA optimize;")
+            from genefoundry_core.sqlite_pool import finalize_readonly_db
+
+            finalize_readonly_db(conn)
             conn.commit()
         finally:
             conn.close()
