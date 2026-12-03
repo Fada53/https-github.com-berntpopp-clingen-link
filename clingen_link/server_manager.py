@@ -133,6 +133,9 @@ class UnifiedServerManager:
         )
         # Bind a correlation id per request and expose it to structlog via
         # contextvars (merged into every log event by ``merge_contextvars``).
+        from genefoundry_core.http_security import add_data_version_header
+
+        add_data_version_header(app, lambda: settings.data_release_tag)
         app.add_middleware(CorrelationIdMiddleware)
         app.add_middleware(
             HostOriginGuardMiddleware,

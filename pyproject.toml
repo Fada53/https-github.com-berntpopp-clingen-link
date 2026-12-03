@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "clingen-link"
-version = "5.0.3"
+version = "5.0.4"
 description = "An MCP server grounding gene/disease/variant questions in ClinGen's four curated datasets."
 readme = "README.md"
 authors = [{ name = "Bernt Popp" }]
@@ -34,6 +34,7 @@ dependencies = [
     "zstandard>=0.23.0,<1.0.0",
     "mcp[cli]>=2.3.0,<3.0.0",
     "fastmcp>=4.2.2,<5.0.0",
+    "genefoundry-core>=0.2.0,<1.0.0",
     "gunicorn>=25.3.0,<27.0.0",
     "asgi-correlation-id>=5.0.1,<6.0.0",
 ]
@@ -59,6 +60,9 @@ clingen-link = "clingen_link.cli:app"
 Homepage = "https://github.com/berntpopp/clingen-link"
 Repository = "https://github.com/berntpopp/clingen-link"
 Issues = "https://github.com/berntpopp/clingen-link/issues"
+
+[tool.uv.sources]
+genefoundry-core = { url = "https://github.com/berntpopp/genefoundry-core/releases/download/v0.2.0/genefoundry_core-0.2.0-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["clingen_link"]
