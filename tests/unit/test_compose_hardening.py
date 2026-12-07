@@ -23,16 +23,11 @@ DATA_IDENTITY_DIGEST = "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121
 RUNTIME_DATA_IDENTITY_DIGEST = (
     "sha256:04cc7dd8302ff5d5976ba2e9af0a84df5c3655b97470ad121a0afb7af32b858b"
 )
-# genefoundry-router v0.10.4: adds `data.schema_compatibility` to the release config models
-# (the first revision whose `_container-release.yml` accepts it); still runs
-# `validate-deployed-overlay` against docker/docker-compose.npm.yml, unchanged since v0.8.5.
-ROUTER_WORKFLOW_SHA = "2cd86e35373cc7b1bdd8686ed9c69ca584b00ed9"
+# The SHA is guarded by test_reusable_workflow_pins.py; these check only which builder.
 RUNTIME_CAPABLE_RELEASE_BUILDER = (
-    f"berntpopp/genefoundry-router/.github/workflows/_container-release.yml@{ROUTER_WORKFLOW_SHA}"
+    "berntpopp/genefoundry-router/.github/workflows/_container-release.yml"
 )
-RUNTIME_CAPABLE_CI_BUILDER = (
-    f"berntpopp/genefoundry-router/.github/workflows/_container-ci.yml@{ROUTER_WORKFLOW_SHA}"
-)
+RUNTIME_CAPABLE_CI_BUILDER = "berntpopp/genefoundry-router/.github/workflows/_container-ci.yml"
 # The physical Docker volume the deployed stack uses today. Compose derives it from the
 # project name plus the logical key, so the default below must stay byte-identical.
 CURRENT_REFERENCE_VOLUME = "clingen-link-npm_clingen_reference"
@@ -256,7 +251,7 @@ def test_runtime_v1_release_pins_the_reviewed_runtime_capable_builder() -> None:
     )
 
     assert _release_config()["data_identity_contract"] == "runtime-v1"
-    assert workflow["jobs"]["release"]["uses"] == RUNTIME_CAPABLE_RELEASE_BUILDER
+    assert workflow["jobs"]["release"]["uses"].split("@")[0] == RUNTIME_CAPABLE_RELEASE_BUILDER
     assert workflow["permissions"] == {
         "attestations": "write",
         "contents": "write",
@@ -272,7 +267,7 @@ def test_runtime_v1_ci_pins_the_reviewed_runtime_capable_builder() -> None:
     )
 
     assert _release_config()["data_identity_contract"] == "runtime-v1"
-    assert workflow["jobs"]["container-ci"]["uses"] == RUNTIME_CAPABLE_CI_BUILDER
+    assert workflow["jobs"]["container-ci"]["uses"].split("@")[0] == RUNTIME_CAPABLE_CI_BUILDER
 
 
 # --- the self-contained npm overlay ----------------------------------------------------
