@@ -252,7 +252,8 @@ def test_runtime_v1_release_pins_the_reviewed_runtime_capable_builder() -> None:
 
     assert _release_config()["data_identity_contract"] == "runtime-v1"
     assert workflow["jobs"]["release"]["uses"].split("@")[0] == RUNTIME_CAPABLE_RELEASE_BUILDER
-    assert workflow["permissions"] == {
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow["jobs"]["release"]["permissions"] == {
         "attestations": "write",
         "contents": "write",
         "id-token": "write",
