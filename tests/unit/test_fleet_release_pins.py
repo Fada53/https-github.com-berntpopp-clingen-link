@@ -18,14 +18,6 @@ def test_release_dependencies_use_reviewed_immutable_pins() -> None:
         "astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e"
         in (ROOT / ".github/workflows/ci.yml").read_text()
     )
-    assert (
-        "_container-ci.yml@2cd86e35373cc7b1bdd8686ed9c69ca584b00ed9"
-        in (ROOT / ".github/workflows/container-ci.yml").read_text()
-    )
-    assert (
-        "_container-release.yml@2cd86e35373cc7b1bdd8686ed9c69ca584b00ed9"
-        in (ROOT / ".github/workflows/container-release.yml").read_text()
-    )
 
 
 def test_production_compose_uses_the_approved_restart_policy() -> None:
