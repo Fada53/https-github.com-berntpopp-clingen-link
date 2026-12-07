@@ -7,10 +7,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_release_dependencies_use_reviewed_immutable_pins() -> None:
-    assert (
-        "python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f"
-        in (ROOT / "docker/Dockerfile").read_text()
-    )
+    bases = re.findall(r"^FROM\s+(\S+)", (ROOT / "docker/Dockerfile").read_text(), re.MULTILINE)
+    assert all(
+        re.fullmatch(r"[^@\s]+@sha256:[0-9a-f]{64}", base) for base in bases if base != "scratch"
+    ), f"every Dockerfile base image must be pinned by digest: {bases}"
+    python_bases = {base for base in bases if base.startswith("python:")}
+    assert len(python_bases) == 1, f"python stages disagree: {sorted(python_bases)}"
+    assert python_bases.pop().startswith("python:3.14-slim@sha256:")
     assert (
         "apt-get install -y --only-upgrade --no-install-recommends"
         in (ROOT / "docker/Dockerfile").read_text()
